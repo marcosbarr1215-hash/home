@@ -44,6 +44,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .nueva{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .nueva input{flex:1 1 160px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px}
 .nueva select{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 4px}
+.big{font-size:1.2rem;font-weight:600;margin:0 0 12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
 .aviso{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;color:var(--muted)}
 .copia{display:flex;gap:10px;flex-wrap:wrap}
 </style>
@@ -58,7 +62,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   var KEY = 'home:datos';
   var app = document.getElementById('app');
   var guardaOk = true;
-  var vista = { amb: null, per: 'hoy', editar: false };
+  var vista = { amb: null, per: 'hoy', editar: false, lista: false, rato: false, rsz: null };
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function claveActual(per) {
@@ -112,7 +116,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   function tareas(amb, per) {
     return db.tareas.filter(function (t) { return t.amb === amb && t.per === per; });
   }
+  function descansa() { return db.descanso === claveActual('hoy'); }
   function faltan(amb, per) {
+    if (per === 'hoy' && descansa()) return 0;
     return tareas(amb, per).filter(function (t) { return !hecha(t); }).length;
   }
   function pendientes(amb) {
@@ -123,11 +129,60 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   }
   function nombre(id) { return AMB.filter(function (a) { return a[0] === id; })[0][1]; }
 
+  function filaHoy(t) {
+    var f = el('div', 'fila' + (hecha(t) ? ' h' : ''));
+    var c = boton('circ' + (hecha(t) ? ' on' : ''), hecha(t) ? '✓' : '', function () {
+      t.hecha = hecha(t) ? null : claveActual(t.per); guardar(); dibujar();
+    });
+    c.setAttribute('aria-label', 'Marcar como hecha: ' + t.txt);
+    f.appendChild(c);
+    f.appendChild(el('span', 't', t.txt));
+    f.appendChild(el('span', 'tag', nombre(t.amb)));
+    return f;
+  }
+  function sugerencias(max) {
+    var orden = { hoy: 0, semana: 1, quincena: 2, mes: 3 };
+    return db.tareas.filter(function (t) { return t.per !== 'orden' && !hecha(t) && t.sz <= max; })
+      .sort(function (a, b) { return orden[a.per] - orden[b.per] || a.sz - b.sz; }).slice(0, 5);
+  }
+  function tarjetaHoy() {
+    var card = el('section', 'card');
+    var todas = db.tareas.filter(function (t) { return t.per === 'hoy'; });
+    var falta = todas.filter(function (t) { return !hecha(t); });
+    var d = descansa();
+    card.appendChild(el('h2', '', 'Hoy'));
+    card.appendChild(el('p', 'big', d ? 'Hoy descansás. Mañana seguimos.' :
+      !todas.length ? 'Todavía no hay tareas diarias.' :
+      falta.length ? (falta.length === 1 ? 'Te falta 1 de ' : 'Te faltan ' + falta.length + ' de ') + todas.length + '.' : 'Listo por hoy.'));
+    var fila = el('div', 'copia');
+    if (todas.length && !d) fila.appendChild(boton('btn q', vista.lista ? 'Ocultar lista' : 'Ver lista', function () { vista.lista = !vista.lista; dibujar(); }));
+    fila.appendChild(boton('btn q', 'Tengo un rato', function () { vista.rato = !vista.rato; vista.rsz = null; dibujar(); }));
+    fila.appendChild(boton('btn q', d ? 'Retomar hoy' : 'Hoy no puedo', function () {
+      db.descanso = d ? null : claveActual('hoy'); guardar(); dibujar();
+    }));
+    card.appendChild(fila);
+    if (vista.lista && !d) todas.forEach(function (t) { card.appendChild(filaHoy(t)); });
+    if (vista.rato) {
+      var chips = el('div', 'chips');
+      [['Hasta 10 min', 0], ['Hasta 30 min', 1], ['Sin apuro', 2]].forEach(function (o) {
+        chips.appendChild(boton('tab' + (vista.rsz === o[1] ? ' on' : ''), o[0], function () { vista.rsz = o[1]; dibujar(); }));
+      });
+      card.appendChild(chips);
+      if (vista.rsz !== null) {
+        var s = sugerencias(vista.rsz);
+        if (!s.length) card.appendChild(el('p', 'muted', 'No hay nada pendiente de ese tamaño.'));
+        s.forEach(function (t) { card.appendChild(filaHoy(t)); });
+      }
+    }
+    return card;
+  }
+
   function inicio() {
     app.textContent = '';
     app.appendChild(el('h1', '', 'Home'));
     app.appendChild(el('p', 'muted', 'Tocá un ambiente para ver qué hay que hacer.'));
     if (!guardaOk) app.appendChild(el('div', 'aviso', 'Este navegador no deja guardar datos. Lo que cargues se va a perder al cerrar.'));
+    app.appendChild(tarjetaHoy());
     var plano = el('div', 'plano');
     AMB.forEach(function (a) {
       var n = pendientes(a[0]), vacio = total(a[0]) === 0;
