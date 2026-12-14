@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home</title>
+<meta name="theme-color" content="#3f7d6b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f6f7f4; --card:#ffffff; --text:#1d2624; --muted:#5d6b67;
+  --accent:#3f7d6b; --accent-text:#ffffff; --line:#dfe5e1;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121817; --card:#1a2220; --text:#e8eeeb; --muted:#9aaaa5;
+    --accent:#7fc4af; --accent-text:#0f1a17; --line:#2a3532;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:18px; line-height:1.5;
+  padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));
+}
+main{max-width:480px; margin:0 auto}
+h1{font-size:2rem; margin:8px 0 2px; letter-spacing:-0.02em}
+.sub{color:var(--muted); margin:0 0 24px}
+.card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:16px}
+h2{font-size:1rem; margin:0 0 12px; color:var(--muted); font-weight:600}
+.count{font-size:3.5rem; font-weight:700; line-height:1; margin:0 0 16px}
+button{
+  width:100%; min-height:56px; border-radius:14px; border:0;
+  font:inherit; font-weight:600; cursor:pointer;
+  background:var(--accent); color:var(--accent-text); margin-bottom:10px;
+}
+button.quiet{background:transparent; color:var(--text); border:1px solid var(--line)}
+button:focus-visible{outline:3px solid var(--text); outline-offset:2px}
+ul{list-style:none; margin:0; padding:0}
+li{display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+.v{font-weight:600; text-align:right}
+</style>
+</head>
+<body>
+<main>
+  <h1>Home</h1>
+  <p class="sub">Prueba de instalación, versión 1</p>
+
+  <section class="card">
+    <h2>Contador de prueba</h2>
+    <p class="count" id="count">0</p>
+    <button id="plus" type="button">Sumar 1</button>
+    <button id="reset" type="button" class="quiet">Volver a cero</button>
+  </section>
+
+  <section class="card">
+    <h2>Estado</h2>
+    <ul>
+      <li><span>Abierta como app</span><span class="v" id="s-app">…</span></li>
+      <li><span>Conexión</span><span class="v" id="s-net">…</span></li>
+      <li><span>Lista para usar sin conexión</span><span class="v" id="s-sw">…</span></li>
+      <li><span>Guardado de datos</span><span class="v" id="s-store">…</span></li>
+      <li><span>Guardado protegido</span><span class="v" id="s-persist">…</span></li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  var KEY = 'home:prueba-contador';
+  var countEl = document.getElementById('count');
+  var storeOk = true;
+
+  function set(id, texto) { document.getElementById(id).textContent = texto; }
+
+  function leer() {
+    try {
+      var n = parseInt(localStorage.getItem(KEY), 10);
+      return isNaN(n) ? 0 : n;
+    } catch (e) { storeOk = false; return 0; }
+  }
+
+  function estadoGuardado() {
+    set('s-store', storeOk ? 'Funciona' : 'No se pudo guardar');
+  }
+
+  function guardar(n) {
+    try { localStorage.setItem(KEY, String(n)); } catch (e) { storeOk = false; }
+    estadoGuardado();
+  }
+
+  var n = leer();
+  countEl.textContent = n;
+  estadoGuardado();
+
+  document.getElementById('plus').addEventListener('click', function () {
+    n += 1; countEl.textContent = n; guardar(n);
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    n = 0; countEl.textContent = n; guardar(n);
+  });
+
+  // ¿Está abierta como app instalada?
+  var enApp = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+              window.navigator.standalone === true;
+  set('s-app', enApp ? 'Sí' : 'No, en el navegador');
+
+  // ¿Hay internet?
+  function net() { set('s-net', navigator.onLine ? 'Con internet' : 'Sin internet'); }
+  net();
+  window.addEventListener('online', net);
+  window.addEventListener('offline', net);
+
+  // Modo sin conexión
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function () { set('s-sw', 'Sí'); })
+      .catch(function () { set('s-sw', 'No'); });
+  } else {
+    set('s-sw', 'No disponible');
+  }
+
+  // ¿El navegador protege los datos para que no los borre solo?
+  if (navigator.storage && navigator.storage.persisted) {
+    navigator.storage.persisted().then(function (ya) {
+      if (ya) { set('s-persist', 'Sí'); return; }
+      if (navigator.storage.persist) {
+        navigator.storage.persist()
+          .then(function (ok) { set('s-persist', ok ? 'Sí' : 'No concedido'); })
+          .catch(function () { set('s-persist', 'No se pudo saber'); });
+      } else {
+        set('s-persist', 'No concedido');
+      }
+    }).catch(function () { set('s-persist', 'No se pudo saber'); });
+  } else {
+    set('s-persist', 'No disponible');
+  }
+})();
+</script>
+</body>
+</html>
