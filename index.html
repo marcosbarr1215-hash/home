@@ -8,138 +8,236 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{
-  --bg:#f6f7f4; --card:#ffffff; --text:#1d2624; --muted:#5d6b67;
-  --accent:#3f7d6b; --accent-text:#ffffff; --line:#dfe5e1;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#121817; --card:#1a2220; --text:#e8eeeb; --muted:#9aaaa5;
-    --accent:#7fc4af; --accent-text:#0f1a17; --line:#2a3532;
-  }
-}
+:root{--bg:#f6f7f4;--card:#fff;--text:#1d2624;--muted:#5d6b67;--accent:#3f7d6b;--on:#fff;--line:#dfe5e1;--okbg:#e4efea}
+@media (prefers-color-scheme:dark){:root{--bg:#121817;--card:#1a2220;--text:#e8eeeb;--muted:#9aaaa5;--accent:#7fc4af;--on:#0f1a17;--line:#2a3532;--okbg:#1d2e29}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{
-  background:var(--bg); color:var(--text);
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  font-size:18px; line-height:1.5;
-  padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));
-}
-main{max-width:480px; margin:0 auto}
-h1{font-size:2rem; margin:8px 0 2px; letter-spacing:-0.02em}
-.sub{color:var(--muted); margin:0 0 24px}
-.card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; margin-bottom:16px}
-h2{font-size:1rem; margin:0 0 12px; color:var(--muted); font-weight:600}
-.count{font-size:3.5rem; font-weight:700; line-height:1; margin:0 0 16px}
-button{
-  width:100%; min-height:56px; border-radius:14px; border:0;
-  font:inherit; font-weight:600; cursor:pointer;
-  background:var(--accent); color:var(--accent-text); margin-bottom:10px;
-}
-button.quiet{background:transparent; color:var(--text); border:1px solid var(--line)}
-button:focus-visible{outline:3px solid var(--text); outline-offset:2px}
-ul{list-style:none; margin:0; padding:0}
-li{display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid var(--line)}
-li:first-child{border-top:0}
-.v{font-weight:600; text-align:right}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px;line-height:1.45;padding:max(18px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto}
+h1{font-size:1.9rem;margin:6px 0 4px;letter-spacing:-.02em}
+h2{font-size:1rem;margin:28px 0 10px;color:var(--muted);font-weight:600}
+.muted{color:var(--muted);margin:0 0 14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.btn{min-height:52px;border-radius:14px;border:0;font-weight:600;background:var(--accent);color:var(--on);padding:0 18px}
+.btn.q{background:transparent;color:var(--text);border:1px solid var(--line)}
+.plano{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"hab ban" "dep coc" "liv liv";gap:10px}
+.room{min-height:112px;border-radius:18px;border:1px solid var(--line);background:var(--card);text-align:left;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+.room b{font-size:1.05rem}
+.room span{color:var(--muted);font-size:.95rem}
+.room.ok{background:var(--okbg)}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px}
+.tab{flex:0 0 auto;min-height:44px;border-radius:22px;border:1px solid var(--line);background:transparent;padding:0 16px;font-weight:600}
+.tab.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.fila{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.fila:first-child{border-top:0}
+.circ{flex:0 0 32px;height:32px;border-radius:50%;border:2px solid var(--muted);background:transparent;color:var(--on);font-weight:700;line-height:1}
+.circ.on{background:var(--accent);border-color:var(--accent)}
+.fila .t{flex:1}
+.fila.h .t{color:var(--muted);text-decoration:line-through}
+.tag{color:var(--muted);font-size:.85rem}
+.x{min-height:40px;min-width:40px;border-radius:10px;border:1px solid var(--line);background:transparent}
+.nueva{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.nueva input{flex:1 1 160px;min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+.nueva select{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+.aviso{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;color:var(--muted)}
+.copia{display:flex;gap:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-<main>
-  <h1>Home</h1>
-  <p class="sub">Prueba de instalación, versión 1</p>
-
-  <section class="card">
-    <h2>Contador de prueba</h2>
-    <p class="count" id="count">0</p>
-    <button id="plus" type="button">Sumar 1</button>
-    <button id="reset" type="button" class="quiet">Volver a cero</button>
-  </section>
-
-  <section class="card">
-    <h2>Estado</h2>
-    <ul>
-      <li><span>Abierta como app</span><span class="v" id="s-app">…</span></li>
-      <li><span>Conexión</span><span class="v" id="s-net">…</span></li>
-      <li><span>Lista para usar sin conexión</span><span class="v" id="s-sw">…</span></li>
-      <li><span>Guardado de datos</span><span class="v" id="s-store">…</span></li>
-      <li><span>Guardado protegido</span><span class="v" id="s-persist">…</span></li>
-    </ul>
-  </section>
-</main>
-
+<main id="app"></main>
 <script>
 (function () {
-  var KEY = 'home:prueba-contador';
-  var countEl = document.getElementById('count');
-  var storeOk = true;
+  var AMB = [['hab','Habitación'],['ban','Baño'],['dep','Depósito'],['coc','Cocina-comedor'],['liv','Living']];
+  var PER = [['hoy','Hoy'],['semana','Semana'],['quincena','Quincena'],['mes','Mes'],['orden','Orden']];
+  var SZ = ['rápida','media','larga'];
+  var KEY = 'home:datos';
+  var app = document.getElementById('app');
+  var guardaOk = true;
+  var vista = { amb: null, per: 'hoy', editar: false };
 
-  function set(id, texto) { document.getElementById(id).textContent = texto; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function claveActual(per) {
+    var d = new Date(), y = d.getFullYear(), m = pad(d.getMonth() + 1), dia = d.getDate();
+    if (per === 'hoy') return y + '-' + m + '-' + pad(dia);
+    if (per === 'mes') return y + '-' + m;
+    if (per === 'quincena') return y + '-' + m + (dia <= 15 ? 'a' : 'b');
+    if (per === 'semana') {
+      var l = new Date(y, d.getMonth(), dia - ((d.getDay() + 6) % 7));
+      return l.getFullYear() + '-' + pad(l.getMonth() + 1) + '-' + pad(l.getDate());
+    }
+    return 'ok';
+  }
+  function reinicia(per) {
+    var dia = new Date().getDate();
+    return { hoy: 'mañana', semana: 'el lunes', quincena: dia <= 15 ? 'el día 16' : 'el día 1', mes: 'el día 1' }[per];
+  }
 
-  function leer() {
+  function ejemplo() {
+    return { v: 1, sig: 6, tareas: [
+      { id: 1, amb: 'hab', per: 'hoy', txt: 'Tender la cama', sz: 0, hecha: null },
+      { id: 2, amb: 'coc', per: 'hoy', txt: 'Lavar los platos y secar la bacha', sz: 0, hecha: null },
+      { id: 3, amb: 'coc', per: 'hoy', txt: 'Limpiar mesada y mesa', sz: 1, hecha: null },
+      { id: 4, amb: 'coc', per: 'semana', txt: 'Limpiar la heladera por fuera', sz: 1, hecha: null },
+      { id: 5, amb: 'hab', per: 'orden', txt: 'Armario: sacar la ropa que no uso', sz: 2, hecha: null }
+    ] };
+  }
+  function cargar() {
     try {
-      var n = parseInt(localStorage.getItem(KEY), 10);
-      return isNaN(n) ? 0 : n;
-    } catch (e) { storeOk = false; return 0; }
+      var t = localStorage.getItem(KEY);
+      if (!t) return ejemplo();
+      var o = JSON.parse(t);
+      return (o && Array.isArray(o.tareas)) ? o : ejemplo();
+    } catch (e) { guardaOk = false; return ejemplo(); }
+  }
+  var db = cargar();
+  function guardar() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { guardaOk = false; }
   }
 
-  function estadoGuardado() {
-    set('s-store', storeOk ? 'Funciona' : 'No se pudo guardar');
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+  function boton(cls, txt, fn) {
+    var b = el('button', cls, txt); b.type = 'button'; b.addEventListener('click', fn); return b;
+  }
+  function hecha(t) { return t.hecha === claveActual(t.per); }
+  function tareas(amb, per) {
+    return db.tareas.filter(function (t) { return t.amb === amb && t.per === per; });
+  }
+  function faltan(amb, per) {
+    return tareas(amb, per).filter(function (t) { return !hecha(t); }).length;
+  }
+  function pendientes(amb) {
+    return faltan(amb, 'hoy') + faltan(amb, 'semana') + faltan(amb, 'quincena') + faltan(amb, 'mes');
+  }
+  function total(amb) {
+    return db.tareas.filter(function (t) { return t.amb === amb && t.per !== 'orden'; }).length;
+  }
+  function nombre(id) { return AMB.filter(function (a) { return a[0] === id; })[0][1]; }
+
+  function inicio() {
+    app.textContent = '';
+    app.appendChild(el('h1', '', 'Home'));
+    app.appendChild(el('p', 'muted', 'Tocá un ambiente para ver qué hay que hacer.'));
+    if (!guardaOk) app.appendChild(el('div', 'aviso', 'Este navegador no deja guardar datos. Lo que cargues se va a perder al cerrar.'));
+    var plano = el('div', 'plano');
+    AMB.forEach(function (a) {
+      var n = pendientes(a[0]), vacio = total(a[0]) === 0;
+      var b = boton('room' + (!vacio && n === 0 ? ' ok' : ''), '', function () { vista.amb = a[0]; vista.per = 'hoy'; vista.editar = false; dibujar(); });
+      b.style.gridArea = a[0];
+      b.appendChild(el('b', '', a[1]));
+      b.appendChild(el('span', '', vacio ? 'Sin tareas' : (n === 0 ? 'Al día' : n + (n === 1 ? ' por hacer' : ' por hacer'))));
+      plano.appendChild(b);
+    });
+    app.appendChild(plano);
+    app.appendChild(el('h2', '', 'Copia de seguridad'));
+    app.appendChild(el('p', 'muted', 'Guardá una copia de tus datos en un archivo, por si se borran del celu.'));
+    var c = el('div', 'copia');
+    c.appendChild(boton('btn q', 'Exportar copia', exportar));
+    c.appendChild(boton('btn q', 'Importar copia', function () { fi.click(); }));
+    app.appendChild(c);
   }
 
-  function guardar(n) {
-    try { localStorage.setItem(KEY, String(n)); } catch (e) { storeOk = false; }
-    estadoGuardado();
-  }
-
-  var n = leer();
-  countEl.textContent = n;
-  estadoGuardado();
-
-  document.getElementById('plus').addEventListener('click', function () {
-    n += 1; countEl.textContent = n; guardar(n);
+  var fi = el('input'); fi.type = 'file'; fi.accept = '.json,application/json'; fi.style.display = 'none';
+  document.body.appendChild(fi);
+  fi.addEventListener('change', function () {
+    var f = fi.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var o = JSON.parse(r.result);
+        if (!o || !Array.isArray(o.tareas)) throw new Error('formato');
+        if (confirm('Esto reemplaza lo que hay ahora en Home por el contenido de la copia. ¿Seguimos?')) {
+          db = o; guardar(); dibujar();
+        }
+      } catch (e) { alert('Ese archivo no parece una copia de Home.'); }
+      fi.value = '';
+    };
+    r.readAsText(f);
   });
-  document.getElementById('reset').addEventListener('click', function () {
-    n = 0; countEl.textContent = n; guardar(n);
-  });
-
-  // ¿Está abierta como app instalada?
-  var enApp = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-              window.navigator.standalone === true;
-  set('s-app', enApp ? 'Sí' : 'No, en el navegador');
-
-  // ¿Hay internet?
-  function net() { set('s-net', navigator.onLine ? 'Con internet' : 'Sin internet'); }
-  net();
-  window.addEventListener('online', net);
-  window.addEventListener('offline', net);
-
-  // Modo sin conexión
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js')
-      .then(function () { return navigator.serviceWorker.ready; })
-      .then(function () { set('s-sw', 'Sí'); })
-      .catch(function () { set('s-sw', 'No'); });
-  } else {
-    set('s-sw', 'No disponible');
+  function exportar() {
+    var d = new Date();
+    var blob = new Blob([JSON.stringify(db)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'home-copia-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
 
-  // ¿El navegador protege los datos para que no los borre solo?
-  if (navigator.storage && navigator.storage.persisted) {
-    navigator.storage.persisted().then(function (ya) {
-      if (ya) { set('s-persist', 'Sí'); return; }
-      if (navigator.storage.persist) {
-        navigator.storage.persist()
-          .then(function (ok) { set('s-persist', ok ? 'Sí' : 'No concedido'); })
-          .catch(function () { set('s-persist', 'No se pudo saber'); });
-      } else {
-        set('s-persist', 'No concedido');
+  function ambiente() {
+    var id = vista.amb;
+    app.textContent = '';
+    var top = el('div', 'top');
+    top.appendChild(boton('btn q', 'Volver', function () { vista.amb = null; dibujar(); }));
+    top.appendChild(el('h1', '', nombre(id)));
+    app.appendChild(top);
+    app.appendChild(el('p', 'muted', 'Faltan: ' + faltan(id, 'hoy') + ' hoy · ' + faltan(id, 'semana') + ' semana · ' + faltan(id, 'quincena') + ' quincena · ' + faltan(id, 'mes') + ' mes'));
+
+    var tabs = el('div', 'tabs');
+    PER.forEach(function (p) {
+      tabs.appendChild(boton('tab' + (vista.per === p[0] ? ' on' : ''), p[1], function () { vista.per = p[0]; dibujar(); }));
+    });
+    app.appendChild(tabs);
+
+    var lista = tareas(id, vista.per);
+    var hechas = lista.filter(hecha).length;
+    if (!lista.length) {
+      app.appendChild(el('p', 'muted', 'Todavía no hay tareas acá. Agregá la primera abajo.'));
+    } else {
+      var msg = hechas + ' de ' + lista.length + ' hechas' + (vista.per === 'orden' ? '' : ' · vuelve a empezar ' + reinicia(vista.per) + '.');
+      app.appendChild(el('p', 'muted', msg));
+      var bar = el('div', 'bar'), i = el('i'); i.style.width = Math.round(hechas * 100 / lista.length) + '%';
+      bar.appendChild(i); app.appendChild(bar);
+    }
+    lista.forEach(function (t) {
+      var f = el('div', 'fila' + (hecha(t) ? ' h' : ''));
+      var c = boton('circ' + (hecha(t) ? ' on' : ''), hecha(t) ? '✓' : '', function () {
+        t.hecha = hecha(t) ? null : claveActual(t.per); guardar(); dibujar();
+      });
+      c.setAttribute('aria-label', 'Marcar como hecha: ' + t.txt);
+      f.appendChild(c);
+      f.appendChild(el('span', 't', t.txt));
+      f.appendChild(el('span', 'tag', SZ[t.sz]));
+      if (vista.editar) {
+        var x = boton('x', '✕', function () {
+          db.tareas = db.tareas.filter(function (o) { return o.id !== t.id; }); guardar(); dibujar();
+        });
+        x.setAttribute('aria-label', 'Borrar: ' + t.txt);
+        f.appendChild(x);
       }
-    }).catch(function () { set('s-persist', 'No se pudo saber'); });
-  } else {
-    set('s-persist', 'No disponible');
+      app.appendChild(f);
+    });
+
+    var nueva = el('div', 'nueva');
+    var inp = el('input'); inp.type = 'text'; inp.placeholder = 'Nueva tarea'; inp.maxLength = 120;
+    var sel = el('select');
+    SZ.forEach(function (s, k) { var o = el('option', '', s); o.value = k; sel.appendChild(o); });
+    function agregar() {
+      var txt = inp.value.trim(); if (!txt) { inp.focus(); return; }
+      db.tareas.push({ id: db.sig++, amb: id, per: vista.per, txt: txt, sz: parseInt(sel.value, 10), hecha: null });
+      guardar(); dibujar();
+    }
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') agregar(); });
+    nueva.appendChild(inp); nueva.appendChild(sel); nueva.appendChild(boton('btn', 'Agregar', agregar));
+    app.appendChild(nueva);
+    app.appendChild(boton('btn q', vista.editar ? 'Listo' : 'Borrar tareas', function () { vista.editar = !vista.editar; dibujar(); }));
+    app.lastChild.style.marginTop = '18px';
   }
+
+  function dibujar() { if (vista.amb) ambiente(); else inicio(); window.scrollTo(0, 0); }
+  dibujar();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) dibujar(); });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
 </body>
