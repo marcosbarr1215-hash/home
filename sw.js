@@ -1,4 +1,4 @@
-var CACHE = 'home-v6';
+var CACHE = 'home-v7';
 var ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
