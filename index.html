@@ -12,7 +12,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#121817;--card:#1a2220;--text:#e8eeeb;--muted:#9aaaa5;--accent:#7fc4af;--on:#0f1a17;--line:#2a3532;--okbg:#1d2e29}}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px;line-height:1.45;padding:max(18px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:18px;line-height:1.45;padding:max(18px,env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom))}
 main{max-width:520px;margin:0 auto}
 h1{font-size:1.9rem;margin:6px 0 4px;letter-spacing:-.02em}
 h2{font-size:1rem;margin:28px 0 10px;color:var(--muted);font-weight:600}
@@ -68,7 +68,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .dib .ta{fill:var(--text);font:700 12px system-ui,sans-serif}
 .tag.alerta{color:var(--text);font-weight:700}
 .cant{min-width:30px;text-align:center;font-size:1.15rem}
-.nueva input.n{flex:0 0 96px;min-width:0}
+.nueva input.n{flex:0 0 112px;min-width:0;padding:0 10px}
+.barra-fija{position:fixed;left:0;right:0;bottom:0;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.barra-fija>div{max-width:520px;margin:0 auto;display:flex;gap:10px}
+.barra-fija .btn{flex:1}
+.fila.g{padding:16px 0;font-size:1.1rem}
+.fila .q{min-width:28px;text-align:center}
 .aviso{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;color:var(--muted)}
 .copia{display:flex;gap:10px;flex-wrap:wrap}
 </style>
@@ -83,7 +88,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   var KEY = 'home:datos';
   var app = document.getElementById('app');
   var guardaOk = true;
-  var vista = { amb: null, per: 'hoy', editar: false, lista: false, rato: false, rsz: null, parte: null };
+  var vista = { amb: null, per: 'hoy', editar: false, lista: false, rato: false, rsz: null, parte: null, sup: false };
+  var ultimaVista = '';
+  var SECS = ['Verdulería', 'Carnicería', 'Lácteos y fiambres', 'Almacén', 'Limpieza y baño', 'Otros'];
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function claveActual(per) {
@@ -127,6 +134,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       ];
       o.sig = s + 4;
     }
+    if (!Array.isArray(o.compras)) o.compras = [];
     return o;
   }
   function cargar() {
@@ -381,6 +389,104 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     app.appendChild(ed);
   }
 
+  function secDe(s) {
+    if (s.amb === 'ban') return 'Limpieza y baño';
+    if (s.parte === 'verduras') return 'Verdulería';
+    if (s.parte === 'freezer') return 'Carnicería';
+    if (s.parte === 'estantes') return 'Lácteos y fiambres';
+    return s.amb === 'coc' ? 'Almacén' : 'Otros';
+  }
+  function necesita(s) { return Math.max(s.min - s.cant, 1); }
+  function stockDe(c) { return db.stock.filter(function (x) { return x.id === c.stockId; })[0]; }
+  function syncCompras() {
+    var cambio = false;
+    db.compras = db.compras.filter(function (c) {
+      if (c.stockId == null || c.hecho) return true;
+      var s = stockDe(c);
+      if (!s || !escasea(s)) { cambio = true; return false; }
+      if (!c.edit && c.cant !== necesita(s)) { c.cant = necesita(s); cambio = true; }
+      return true;
+    });
+    db.stock.forEach(function (s) {
+      if (escasea(s) && !db.compras.some(function (c) { return c.stockId === s.id && !c.hecho; })) {
+        db.compras.push({ id: db.sig++, stockId: s.id, nom: s.nom, cant: necesita(s), sec: secDe(s), hecho: false, edit: false });
+        cambio = true;
+      }
+    });
+    if (cambio) guardar();
+  }
+  function barra() {
+    var n = db.compras.filter(function (c) { return !c.hecho; }).length;
+    var b = el('div', 'barra-fija'), w = el('div');
+    w.appendChild(boton('btn', 'Súper' + (n ? ' · ' + n : ''), function () { vista.sup = true; dibujar(); }));
+    b.appendChild(w);
+    return b;
+  }
+  function superVista() {
+    app.textContent = '';
+    var top = el('div', 'top');
+    top.appendChild(boton('btn q', 'Volver', function () { vista.sup = false; dibujar(); }));
+    top.appendChild(el('h1', '', 'Súper'));
+    app.appendChild(top);
+    var pend = db.compras.filter(function (c) { return !c.hecho; }).length;
+    var carr = db.compras.length - pend;
+    app.appendChild(el('p', 'muted', pend ? pend + ' por comprar' + (carr ? ' · ' + carr + ' en el carrito' : '') : (carr ? 'Todo en el carrito.' : 'No falta nada por ahora.')));
+    SECS.forEach(function (sec) {
+      var l = db.compras.filter(function (c) { return c.sec === sec; });
+      if (!l.length) return;
+      app.appendChild(el('h2', '', sec));
+      l.forEach(function (c) {
+        var f = el('div', 'fila g' + (c.hecho ? ' h' : ''));
+        var o = boton('circ' + (c.hecho ? ' on' : ''), c.hecho ? '✓' : '', function () {
+          var s = stockDe(c);
+          c.hecho = !c.hecho;
+          if (s) s.cant = c.hecho ? s.cant + c.cant : Math.max(0, s.cant - c.cant);
+          guardar(); dibujar();
+        });
+        o.setAttribute('aria-label', 'Marcar como comprado: ' + c.nom);
+        f.appendChild(o);
+        f.appendChild(el('span', 't', c.nom));
+        if (!c.hecho) {
+          var m = boton('x', '−', function () { c.cant = Math.max(1, c.cant - 1); c.edit = true; guardar(); dibujar(); });
+          m.setAttribute('aria-label', 'Restar uno a ' + c.nom);
+          var p = boton('x', '+', function () { c.cant += 1; c.edit = true; guardar(); dibujar(); });
+          p.setAttribute('aria-label', 'Sumar uno a ' + c.nom);
+          f.appendChild(m); f.appendChild(el('b', 'q', String(c.cant))); f.appendChild(p);
+        } else {
+          f.appendChild(el('b', 'q', '× ' + c.cant));
+        }
+        if (c.stockId == null) {
+          var x = boton('x', '✕', function () { db.compras = db.compras.filter(function (o2) { return o2.id !== c.id; }); guardar(); dibujar(); });
+          x.setAttribute('aria-label', 'Borrar: ' + c.nom);
+          f.appendChild(x);
+        }
+        app.appendChild(f);
+      });
+    });
+    if (carr) {
+      var fin = boton('btn', 'Terminé de comprar', function () {
+        db.compras = db.compras.filter(function (c) { return !c.hecho; }); guardar(); dibujar();
+      });
+      fin.style.marginTop = '18px'; fin.style.width = '100%';
+      app.appendChild(fin);
+    }
+    app.appendChild(el('h2', '', 'Agregar a la lista'));
+    var nueva = el('div', 'nueva');
+    var nom = el('input'); nom.type = 'text'; nom.placeholder = 'Producto'; nom.maxLength = 80;
+    var cant = el('input', 'n'); cant.type = 'number'; cant.inputMode = 'numeric'; cant.min = 1; cant.placeholder = 'Cantidad';
+    var sel = el('select');
+    SECS.forEach(function (s) { var o = el('option', '', s); o.value = s; sel.appendChild(o); });
+    function agregar() {
+      var n = nom.value.trim(); if (!n) { nom.focus(); return; }
+      db.compras.push({ id: db.sig++, stockId: null, nom: n, cant: Math.max(1, num(cant.value)), sec: sel.value, hecho: false, edit: true });
+      guardar(); dibujar();
+    }
+    nom.addEventListener('keydown', function (e) { if (e.key === 'Enter') agregar(); });
+    nueva.appendChild(nom); nueva.appendChild(cant); nueva.appendChild(sel); nueva.appendChild(boton('btn', 'Agregar', agregar));
+    app.appendChild(nueva);
+    app.appendChild(el('p', 'muted', 'Lo que escasea en el stock aparece solo. Al tildar algo como comprado, se suma al stock.'));
+  }
+
   function ambiente() {
     var id = vista.amb;
     app.textContent = '';
@@ -442,7 +548,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     app.lastChild.style.marginTop = '18px';
   }
 
-  function dibujar() { if (vista.amb) ambiente(); else inicio(); window.scrollTo(0, 0); }
+  function dibujar() {
+    var clave = [vista.sup, vista.amb, vista.per, vista.parte].join('|'), y = window.scrollY;
+    syncCompras();
+    if (vista.sup) superVista();
+    else { if (vista.amb) ambiente(); else inicio(); app.appendChild(barra()); }
+    window.scrollTo(0, clave === ultimaVista ? y : 0);
+    ultimaVista = clave;
+  }
   dibujar();
   document.addEventListener('visibilitychange', function () { if (!document.hidden) dibujar(); });
 
