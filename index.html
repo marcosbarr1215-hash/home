@@ -48,6 +48,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .card h2{margin:0 0 4px}
 .big{font-size:1.2rem;font-weight:600;margin:0 0 12px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
+.muebles{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:420px){.muebles{grid-template-columns:1fr 1fr}}
+.mueble{position:relative;border:3px solid var(--muted);border-radius:20px;overflow:hidden;background:var(--card)}
+.mueble>b{display:block;padding:10px 14px;background:var(--okbg)}
+.mueble:after{content:'';position:absolute;right:9px;top:54px;width:5px;height:34px;border-radius:3px;background:var(--muted)}
+.parte{display:flex;flex-direction:column;align-items:flex-start;width:100%;min-height:76px;padding:10px 26px 10px 14px;border:0;border-top:2px solid var(--line);background:transparent;text-align:left}
+.parte small{color:var(--muted)}
+.parte.alerta{box-shadow:inset 6px 0 0 var(--accent)}
+.parte.alerta small{color:var(--text);font-weight:600}
+.tag.alerta{color:var(--text);font-weight:700}
+.cant{min-width:30px;text-align:center;font-size:1.15rem}
+.nueva input.n{flex:0 0 96px;min-width:0}
 .aviso{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:12px;color:var(--muted)}
 .copia{display:flex;gap:10px;flex-wrap:wrap}
 </style>
@@ -62,7 +74,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   var KEY = 'home:datos';
   var app = document.getElementById('app');
   var guardaOk = true;
-  var vista = { amb: null, per: 'hoy', editar: false, lista: false, rato: false, rsz: null };
+  var vista = { amb: null, per: 'hoy', editar: false, lista: false, rato: false, rsz: null, parte: null };
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function claveActual(per) {
@@ -90,13 +102,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       { id: 5, amb: 'hab', per: 'orden', txt: 'Armario: sacar la ropa que no uso', sz: 2, hecha: null }
     ] };
   }
+  var STOCK = {
+    coc: [['heladera','Heladera',[['freezer','Freezer'],['estantes','Estantes'],['verduras','Cajón de verduras']]],
+          ['alacena','Alacena',[['arriba','Estante de arriba'],['medio','Estante del medio'],['abajo','Estante de abajo']]]],
+    ban: [['bano','Baño',[['botiquin','Botiquín'],['limpieza','Estante de limpieza']]]]
+  };
+  function normalizar(o) {
+    if (!Array.isArray(o.stock)) {
+      var s = o.sig || 1;
+      o.stock = [
+        { id: s, amb: 'coc', parte: 'estantes', nom: 'Leche', cant: 2, min: 1 },
+        { id: s + 1, amb: 'coc', parte: 'estantes', nom: 'Huevos', cant: 4, min: 6 },
+        { id: s + 2, amb: 'coc', parte: 'medio', nom: 'Fideos (paquetes)', cant: 3, min: 2 },
+        { id: s + 3, amb: 'ban', parte: 'limpieza', nom: 'Papel higiénico (rollos)', cant: 6, min: 4 }
+      ];
+      o.sig = s + 4;
+    }
+    return o;
+  }
   function cargar() {
     try {
       var t = localStorage.getItem(KEY);
-      if (!t) return ejemplo();
+      if (!t) return normalizar(ejemplo());
       var o = JSON.parse(t);
-      return (o && Array.isArray(o.tareas)) ? o : ejemplo();
-    } catch (e) { guardaOk = false; return ejemplo(); }
+      return (o && Array.isArray(o.tareas)) ? normalizar(o) : normalizar(ejemplo());
+    } catch (e) { guardaOk = false; return normalizar(ejemplo()); }
   }
   var db = cargar();
   function guardar() {
@@ -186,7 +216,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     var plano = el('div', 'plano');
     AMB.forEach(function (a) {
       var n = pendientes(a[0]), vacio = total(a[0]) === 0;
-      var b = boton('room' + (!vacio && n === 0 ? ' ok' : ''), '', function () { vista.amb = a[0]; vista.per = 'hoy'; vista.editar = false; dibujar(); });
+      var b = boton('room' + (!vacio && n === 0 ? ' ok' : ''), '', function () { vista.amb = a[0]; vista.per = 'hoy'; vista.editar = false; vista.parte = null; dibujar(); });
       b.style.gridArea = a[0];
       b.appendChild(el('b', '', a[1]));
       b.appendChild(el('span', '', vacio ? 'Sin tareas' : (n === 0 ? 'Al día' : n + (n === 1 ? ' por hacer' : ' por hacer'))));
@@ -211,7 +241,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         var o = JSON.parse(r.result);
         if (!o || !Array.isArray(o.tareas)) throw new Error('formato');
         if (confirm('Esto reemplaza lo que hay ahora en Home por el contenido de la copia. ¿Seguimos?')) {
-          db = o; guardar(); dibujar();
+          db = normalizar(o); guardar(); dibujar();
         }
       } catch (e) { alert('Ese archivo no parece una copia de Home.'); }
       fi.value = '';
@@ -228,6 +258,76 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
 
+  function escasea(s) { return s.cant <= 0 || (s.min > 0 && s.cant < s.min); }
+  function items(amb, parte) { return db.stock.filter(function (s) { return s.amb === amb && s.parte === parte; }); }
+  function num(v) { var n = parseInt(v, 10); return isNaN(n) || n < 0 ? 0 : n; }
+
+  function stockVista(id) {
+    if (vista.parte) { parteVista(id); return; }
+    app.appendChild(el('p', 'muted', 'Tocá una parte para ver y cambiar lo que hay.'));
+    var fila = el('div', 'muebles');
+    STOCK[id].forEach(function (m) {
+      var box = el('div', 'mueble');
+      box.appendChild(el('b', '', m[1]));
+      m[2].forEach(function (p) {
+        var its = items(id, p[0]), bajos = its.filter(escasea).length;
+        var b = boton('parte' + (bajos ? ' alerta' : ''), '', function () { vista.parte = p[0]; dibujar(); });
+        b.appendChild(el('span', '', p[1]));
+        b.appendChild(el('small', '', its.length + (its.length === 1 ? ' producto' : ' productos') + (bajos ? ' · ' + bajos + (bajos === 1 ? ' escasea' : ' escasean') : '')));
+        box.appendChild(b);
+      });
+      fila.appendChild(box);
+    });
+    app.appendChild(fila);
+  }
+
+  function parteVista(id) {
+    var titulo = '';
+    STOCK[id].forEach(function (m) { m[2].forEach(function (p) { if (p[0] === vista.parte) titulo = m[1] + ' › ' + p[1]; }); });
+    var top = el('div', 'top');
+    top.appendChild(boton('btn q', '‹ Stock', function () { vista.parte = null; vista.editar = false; dibujar(); }));
+    top.appendChild(el('b', '', titulo));
+    app.appendChild(top);
+    var its = items(id, vista.parte);
+    if (!its.length) app.appendChild(el('p', 'muted', 'Todavía no hay productos acá. Agregá el primero abajo.'));
+    its.forEach(function (s) {
+      var f = el('div', 'fila');
+      var t = el('div', 't');
+      t.appendChild(el('div', '', s.nom));
+      if (s.min > 0) t.appendChild(el('div', 'tag', 'mínimo ' + s.min));
+      f.appendChild(t);
+      if (escasea(s)) f.appendChild(el('span', 'tag alerta', 'escasea'));
+      var menos = boton('x', '−', function () { s.cant = Math.max(0, s.cant - 1); guardar(); dibujar(); });
+      menos.setAttribute('aria-label', 'Restar uno a ' + s.nom);
+      var mas = boton('x', '+', function () { s.cant += 1; guardar(); dibujar(); });
+      mas.setAttribute('aria-label', 'Sumar uno a ' + s.nom);
+      f.appendChild(menos); f.appendChild(el('b', 'cant', String(s.cant))); f.appendChild(mas);
+      if (vista.editar) {
+        var x = boton('x', '✕', function () {
+          db.stock = db.stock.filter(function (o) { return o.id !== s.id; }); guardar(); dibujar();
+        });
+        x.setAttribute('aria-label', 'Borrar: ' + s.nom);
+        f.appendChild(x);
+      }
+      app.appendChild(f);
+    });
+    var nueva = el('div', 'nueva');
+    var nom = el('input'); nom.type = 'text'; nom.placeholder = 'Producto'; nom.maxLength = 80;
+    var cant = el('input', 'n'); cant.type = 'number'; cant.inputMode = 'numeric'; cant.min = 0; cant.placeholder = 'Cantidad';
+    var min = el('input', 'n'); min.type = 'number'; min.inputMode = 'numeric'; min.min = 0; min.placeholder = 'Mínimo';
+    function agregar() {
+      var n = nom.value.trim(); if (!n) { nom.focus(); return; }
+      db.stock.push({ id: db.sig++, amb: id, parte: vista.parte, nom: n, cant: num(cant.value), min: num(min.value) });
+      guardar(); dibujar();
+    }
+    nom.addEventListener('keydown', function (e) { if (e.key === 'Enter') agregar(); });
+    nueva.appendChild(nom); nueva.appendChild(cant); nueva.appendChild(min); nueva.appendChild(boton('btn', 'Agregar', agregar));
+    app.appendChild(nueva);
+    app.appendChild(el('p', 'muted', 'El mínimo es opcional. Si la cantidad baja de ese número, el producto figura como que escasea. Podés poner la unidad en el nombre, por ejemplo: Fideos (paquetes).'));
+    var ed = boton('btn q', vista.editar ? 'Listo' : 'Borrar productos', function () { vista.editar = !vista.editar; dibujar(); });
+    app.appendChild(ed);
+  }
+
   function ambiente() {
     var id = vista.amb;
     app.textContent = '';
@@ -238,10 +338,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     app.appendChild(el('p', 'muted', 'Faltan: ' + faltan(id, 'hoy') + ' hoy · ' + faltan(id, 'semana') + ' semana · ' + faltan(id, 'quincena') + ' quincena · ' + faltan(id, 'mes') + ' mes'));
 
     var tabs = el('div', 'tabs');
-    PER.forEach(function (p) {
-      tabs.appendChild(boton('tab' + (vista.per === p[0] ? ' on' : ''), p[1], function () { vista.per = p[0]; dibujar(); }));
+    PER.concat(STOCK[id] ? [['stock','Stock']] : []).forEach(function (p) {
+      tabs.appendChild(boton('tab' + (vista.per === p[0] ? ' on' : ''), p[1], function () { vista.per = p[0]; vista.parte = null; vista.editar = false; dibujar(); }));
     });
     app.appendChild(tabs);
+    if (vista.per === 'stock') { stockVista(id); return; }
 
     var lista = tareas(id, vista.per);
     var hechas = lista.filter(hecha).length;
