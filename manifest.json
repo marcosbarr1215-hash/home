@@ -1,15 +1,32 @@
 {
-  "name": "Home",
-  "short_name": "Home",
-  "description": "Organización de la casa",
+  "id": "./",
+  "name": "Mi Casa",
+  "short_name": "Mi Casa",
+  "description": "Organización del hogar",
+  "lang": "es-AR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f7f4",
-  "theme_color": "#3f7d6b",
-  "lang": "es",
+  "background_color": "#140e0c",
+  "theme_color": "#140e0c",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

@@ -1,32 +1,28 @@
-var CACHE = 'home-v8';
-var ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+// Mi Casa: primero la red (así ves los cambios), y sin conexión usa lo guardado.
+const CACHE = 'mi-casa-v2';
+const ARCHIVOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
-self.addEventListener('install', function (e) {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(function (c) {
-        // 'reload' pide siempre la versión más nueva a GitHub, sin usar copias viejas del navegador
-        return c.addAll(ARCHIVOS.map(function (u) { return new Request(u, { cache: 'reload' }); }));
-      })
-      .then(function () { return self.skipWaiting(); })
-  );
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
 });
 
-self.addEventListener('activate', function (e) {
-  e.waitUntil(
-    caches.keys()
-      .then(function (claves) {
-        return Promise.all(claves.filter(function (k) { return k !== CACHE; })
-          .map(function (k) { return caches.delete(k); }));
-      })
-      .then(function () { return self.clients.claim(); })
-  );
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k.startsWith('mi-casa-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 
-self.addEventListener('fetch', function (e) {
-  if (e.request.method !== 'GET') return;
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true })
-      .then(function (r) { return r || fetch(e.request); })
+    fetch(req).then(res => {
+      if (res.ok) {
+        const copia = res.clone();
+        e.waitUntil(caches.open(CACHE).then(c => c.put(req, copia)));
+      }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true })
+      .then(r => r || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())))
   );
 });
